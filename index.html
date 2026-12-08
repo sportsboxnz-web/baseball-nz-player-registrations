@@ -304,7 +304,7 @@ body{margin:0}
   </div>
 </div>
 
-<script src="data.js?v=20261206"></script>
+<script src="data.js?v=20261208"></script>
 <script src="suburbs.js?v=20261119b"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
@@ -348,6 +348,7 @@ body{margin:0}
   function prevSeason(s){const y=seasonStartYear(s)-1;return y+'/'+String(y+1).slice(2);}
   function dayIndex(iso,season){const y=+iso.slice(0,4),m=+iso.slice(5,7),d=+iso.slice(8,10);return Math.round((Date.UTC(y,m-1,d)-Date.UTC(seasonStartYear(season),6,1))/864e5);}
   function monthIdx(iso){return (+iso.slice(5,7)+5)%12;}
+  function updNote(S){const u=window.BNZ_UPDATE;if(!u||u.season!==S)return '';return ' · '+(u.added?fmt(u.added)+' new since '+niceDate(u.since):'No new registrations since '+niceDate(u.since)+' update');}
   function niceDate(iso){return +iso.slice(8,10)+' '+CAL_SHORT[+iso.slice(5,7)-1]+' '+iso.slice(0,4);}
   function dateFromDay(day,season){const t=new Date(Date.UTC(seasonStartYear(season),6,1)+day*864e5);return t.getUTCDate()+' '+CAL_SHORT[t.getUTCMonth()];}
 
@@ -382,13 +383,15 @@ body{margin:0}
 
     const S=state.season,P=prevSeason(S),hasP=ss.includes(P);
     const sAll=rows.filter(r=>r.season===S);
-    const latest=sAll.reduce((m,r)=>r.d>m?r.d:m,'');
+    const lastTx=sAll.reduce((m,r)=>r.d>m?r.d:m,'');
+    const checkedTo=Object.values(store).filter(d=>d&&d.season===S&&d.asOf).reduce((m,d)=>d.asOf>m?d.asOf:m,'');
+    const latest=checkedTo>lastTx.slice(0,10)?checkedTo:lastTx;
     const L=dayIndex(latest,S);
     const inReg=r=>!state.region||r.region===state.region;
     const sRows=sAll.filter(inReg);
     const pRowsAll=hasP?rows.filter(r=>r.season===P&&inReg(r)):[];
     const pYtd=pRowsAll.filter(r=>dayIndex(r.d,P)<=L);
-    $('subline').textContent='Baseball New Zealand national membership fees · '+S+' data to '+niceDate(latest)+(state.region?' · '+state.region:'');
+    $('subline').textContent='Baseball New Zealand national membership fees · '+S+' data to '+niceDate(latest)+(state.region?' · '+state.region:'')+updNote(S);
     $('legS').textContent=S; $('legP').textContent=hasP?P:'No earlier season loaded';
 
     // tiles
